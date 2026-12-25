@@ -29,6 +29,30 @@ form{display:flex;gap:8px;padding:8px}
 form input{flex:1;min-width:0}
 #call{position:fixed;inset:auto 12px 80px;display:none;gap:8px;align-items:center;padding:14px;border-radius:14px;background:var(--ink);color:var(--bg)}
 #call span{flex:1}
+
+/* temalar */
+:root[data-t=glass]{color-scheme:dark;--bg:#1b1650;--soft:#ffffff1f;--ink:#fff;--brand:#0a84ff;--mine:#0a84ff8c;--bad:#ff453a}
+:root[data-t=light]{color-scheme:light;--bg:#fff;--soft:#eef0f8;--ink:#171a2e;--brand:#3d3bd1;--mine:#dddcff;--bad:#c62f45}
+:root[data-t=night]{color-scheme:dark;--bg:#000;--soft:#17171c;--ink:#f2f2f5;--brand:#7d5cff;--mine:#35257a;--bad:#e4566c}
+:root[data-t=green]{color-scheme:dark;--bg:#0b141a;--soft:#1f2c34;--ink:#e9edef;--brand:#00a884;--mine:#005c4b;--bad:#f15c6d}
+:root[data-t=glass] body{background:radial-gradient(circle at 15% 15%,#ff5fa2,transparent 45%),radial-gradient(circle at 90% 35%,#19c8ff,transparent 45%),radial-gradient(circle at 35% 95%,#8b5cff,transparent 55%),var(--bg)}
+:root[data-t=glass] :is(header,.row,.m,input,button,#call){backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border:1px solid #ffffff40;box-shadow:inset 0 1px 1px #ffffff59,0 6px 20px #0003}
+header{margin:8px;border-radius:22px;flex-wrap:wrap}
+input,button{border-radius:22px;cursor:pointer}
+.row{border-radius:18px;margin-bottom:6px;background:var(--soft);border:0}
+select{font:inherit;border:0;border-radius:22px;padding:10px;background:var(--bg);color:var(--ink)}
+/* arama ekranı */
+#call{position:fixed;inset:0;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#14123aee;color:#fff}
+#avatar{width:130px;height:130px;border-radius:50%;display:grid;place-items:center;font-size:3.5rem;background:#ffffff26;border:1px solid #fff6}
+#call.ringing #avatar{animation:ring 1.4s infinite}
+@keyframes ring{from{box-shadow:0 0 0 0 #fff8}to{box-shadow:0 0 0 45px #fff0}}
+@media(prefers-reduced-motion:reduce){#call.ringing #avatar{animation:none}}
+#callName{font-size:1.8rem}
+#callBtns{display:flex;gap:14px;margin-top:60px}
+#call button{background:#ffffff2e;color:#fff;min-width:96px;padding:16px}
+#call #answer{background:#24b35a}
+#call #hang{background:#e5484d}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -41,7 +65,7 @@ form input{flex:1;min-width:0}
   <button id="signup">Hesap oluştur</button>
 </section>
 <section id="home" class="scr">
-  <header><b>4M</b><button id="newDm">Yeni sohbet</button><button id="newGroup">Yeni grup</button><button id="logout">Çıkış</button></header>
+  <header><b>4M</b><button id="newDm">Yeni sohbet</button><button id="newGroup">Yeni grup</button><select id="theme" aria-label="Tema"><option value="glass">Liquid Glass</option><option value="light">Açık</option><option value="night">Gece</option><option value="green">Yeşil</option></select><button id="logout">Çıkış</button></header>
   <div id="list"></div>
 </section>
 <section id="chat" class="scr">
@@ -49,7 +73,8 @@ form input{flex:1;min-width:0}
   <div id="msgs"></div>
   <form id="send"><input id="text" placeholder="Mesaj yaz" autocomplete="off"><button class="p">Gönder</button></form>
 </section>
-<div id="call"><span id="callText"></span><button class="p" id="answer">Aç</button><button id="hang" style="background:var(--bad);color:#fff">Kapat</button></div>
+<div id="call"><div id="avatar"></div><b id="callName"></b><span id="callText"></span>
+  <div id="callBtns"><button id="answer">Aç</button><button id="mute">Sessize al</button><button id="hang">Kapat</button></div></div>
 <audio id="remote" autoplay></audio>
 
 <script type="module">
@@ -68,6 +93,10 @@ const config = {
 const app=initializeApp(config), auth=getAuth(app), db=getFirestore(app);
 const $=id=>document.getElementById(id);
 const show=id=>document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
+const setTheme=t=>{document.documentElement.dataset.t=t;$('theme').value=t;try{localStorage.setItem('t',t)}catch{}};
+let saved; try{saved=localStorage.getItem('t')}catch{}
+setTheme(saved||'glass');
+$('theme').onchange=e=>setTheme(e.target.value);
 let me, chatId, chat, stops=[], stopMsgs;
 const fail=e=>alert("İşlem yapılamadı: "+(e.code||e.message));
 const title=c=>c.group?c.name:(c.members.map(u=>c.names[u]).filter((_,i)=>c.members[i]!==me.uid)[0]||"Ben");
@@ -88,6 +117,7 @@ $('logout').onclick=async()=>{await signOut(auth);location.reload()};
 onAuthStateChanged(auth,user=>{
   if(!user) return show('auth');
   me=user; show('home');
+  if(me.displayName) saveUser(me.displayName).catch(fail);
   stops.forEach(s=>s());
   stops=[
     onSnapshot(query(collection(db,'chats'),where('members','array-contains',me.uid)),s=>{
@@ -168,7 +198,22 @@ $('send').onsubmit=async e=>{
 
 // Sesli arama (bire bir, WebRTC)
 let pc, mic, callRef, callStops=[];
-const bar=(text,canAnswer)=>{$('call').style.display='flex';$('callText').textContent=text;$('answer').hidden=!canAnswer};
+let timer, limit;
+function bar(text,canAnswer,who){
+  $('call').style.display='flex';
+  if(who){$('callName').textContent=who;$('avatar').textContent=[...who][0].toUpperCase()}
+  $('callText').textContent=text;
+  $('answer').hidden=!canAnswer;
+  const live=text==="Görüşme sürüyor";
+  $('call').classList.toggle('ringing',!live);
+  $('mute').hidden=!live;
+  if(live && !timer){
+    clearTimeout(limit);
+    const start=Date.now();
+    timer=setInterval(()=>{const n=Math.floor((Date.now()-start)/1000);$('callText').textContent=Math.floor(n/60)+":"+String(n%60).padStart(2,'0')},1000);
+  }
+}
+$('mute').onclick=()=>{const t=mic?.getAudioTracks()[0];if(!t)return;t.enabled=!t.enabled;$('mute').textContent=t.enabled?"Sessize al":"Sesi aç"};
 
 async function setup(mine,theirs){
   mic=await navigator.mediaDevices.getUserMedia({audio:true});
@@ -191,19 +236,22 @@ function watch(onAnswer){
 $('callBtn').onclick=async()=>{
   if(pc) return;
   try{
+    bar("Aranıyor…",false,title(chat));
     callRef=doc(collection(db,'calls'));
     const listen=await setup('fromIce','toIce');
     const offer=await pc.createOffer();
     const to=chat.members.find(u=>u!==me.uid);
     await setDoc(callRef,{from:me.uid,to,fromName:myName(),status:'ringing',at:Date.now(),offer:{type:offer.type,sdp:offer.sdp}});
     await pc.setLocalDescription(offer);
-    bar("Aranıyor: "+title(chat)); watch(listen);
+    bar("Aranıyor…",false,title(chat)); limit=setTimeout(()=>end(true),45000); watch(listen);
   }catch(e){end(false);fail(e)}
 };
 function incoming(d){
-  callRef=d.ref; bar(d.data().fromName+" arıyor",true); watch();
+  callRef=d.ref; bar("Seni arıyor…",true,d.data().fromName); watch(); navigator.vibrate?.([400,200,400]);
+  limit=setTimeout(()=>end(false),45000);
   $('answer').onclick=async()=>{
     try{
+      $('answer').hidden=true; clearTimeout(limit);
       const listen=await setup('toIce','fromIce');
       await pc.setRemoteDescription(d.data().offer);
       const a=await pc.createAnswer(); await pc.setLocalDescription(a);
@@ -215,6 +263,7 @@ function incoming(d){
 function end(tell){
   if(tell && callRef) updateDoc(callRef,{status:'ended'}).catch(()=>{});
   callStops.forEach(s=>s()); callStops=[];
+  clearTimeout(limit); clearInterval(timer); timer=null; $('mute').textContent="Sessize al";
   pc?.close(); mic?.getTracks().forEach(t=>t.stop());
   pc=mic=callRef=null; $('call').style.display='none';
 }
