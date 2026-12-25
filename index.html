@@ -50,21 +50,26 @@ form input{flex:1;min-width:0}
 .modal-btns{display:flex;gap:8px;width:100%}
 .modal-btns button{flex:1}
 
-/* Arama Ekranı (UI) */
-#call{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:80px 24px 60px;background:linear-gradient(160deg,#1a1738f2,#0d0b1ef7);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);color:#fff}
-#callTop{display:flex;flex-direction:column;align-items:center;gap:14px}
+/* Sesli & Görüntülü Arama Ekranı */
+#call{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:64px 20px 44px;background:linear-gradient(160deg,#1a1738f5,#0d0b1efa);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);color:#fff;overflow:hidden}
+#remoteVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;display:none;background:#000}
+#localVid{position:absolute;top:18px;right:18px;width:110px;height:150px;object-fit:cover;border-radius:16px;border:2px solid #ffffff66;box-shadow:0 8px 24px #0008;z-index:2;display:none;transform:scaleX(-1);background:#111}
+#call.has-video #remoteVid,#call.has-video #localVid{display:block}
+#call.has-video #callTop{text-shadow:0 2px 10px #000a}
+#call.has-video #avatar{display:none}
+#callTop{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:24px}
 #avatar{width:124px;height:124px;border-radius:50%;display:grid;place-items:center;font-size:3.2rem;font-weight:700;background:linear-gradient(135deg,#ffffff33,#ffffff11);border:2px solid #ffffff55;box-shadow:0 10px 30px #0006;overflow:hidden}
 #avatar img{width:100%;height:100%;object-fit:cover}
 #call.ringing #avatar{animation:ring 1.6s ease-out infinite}
 @keyframes ring{0%{box-shadow:0 0 0 0 #ffffff66}100%{box-shadow:0 0 0 42px #ffffff00}}
 @media(prefers-reduced-motion:reduce){#call.ringing #avatar{animation:none}}
 #callName{font-size:1.75rem;letter-spacing:-.02em}
-#callText{font-size:1rem;opacity:.9;background:#ffffff1f;padding:6px 14px;border-radius:99px;font-variant-numeric:tabular-nums}
-#callDebug{font-size:.8rem;opacity:.8;color:#a5b4fc;text-align:center;min-height:1.2em;max-width:300px}
-#callBtns{display:flex;gap:16px;align-items:center;justify-content:center;width:100%;max-width:340px}
-#callBtns button{flex:1;height:56px;border-radius:28px;font-weight:600;border:0;color:#fff;background:#ffffff24;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px #0004}
+#callText{font-size:1rem;opacity:.95;background:#00000066;padding:6px 14px;border-radius:99px;font-variant-numeric:tabular-nums;backdrop-filter:blur(8px)}
+#callDebug{font-size:.8rem;opacity:.85;color:#a5b4fc;text-align:center;min-height:1.2em;max-width:300px;background:#00000044;padding:2px 10px;border-radius:12px}
+#callBtns{position:relative;z-index:2;display:flex;gap:10px;align-items:center;justify-content:center;width:100%;max-width:420px;flex-wrap:wrap}
+#callBtns button{flex:1;min-width:74px;height:52px;border-radius:26px;font-weight:600;font-size:.9rem;border:0;color:#fff;background:#ffffff2a;backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px #0005}
 #callBtns #answer{background:#24b35a}
-#callBtns #mute.off{background:#ff9f0a;color:#000}
+#callBtns #mute.off,#callBtns #camToggle.off{background:#ff9f0a;color:#000}
 #callBtns #hang{background:#e5484d}
 
 [hidden]{display:none!important}
@@ -74,8 +79,9 @@ form input{flex:1;min-width:0}
   body.in #home{border-right:1px solid #8884}
   body.in #back{display:none}
   .m{max-width:60%}
+  #localVid{width:160px;height:120px}
 }
-#chat:not(.sel) :is(#send,#callBtn){display:none}
+#chat:not(.sel) :is(#send,#callBtn,#vidBtn){display:none}
 </style>
 </head>
 <body>
@@ -110,7 +116,8 @@ form input{flex:1;min-width:0}
     <button id="back" aria-label="Geri">‹</button>
     <div id="chatAv" class="hdr-av">?</div>
     <b id="title">Bir sohbet seç</b>
-    <button id="callBtn" class="p">📞 Ara</button>
+    <button id="callBtn" title="Sesli Ara">📞</button>
+    <button id="vidBtn" class="p" title="Görüntülü Ara">📹</button>
   </header>
   <div id="msgs"></div>
   <form id="send">
@@ -137,8 +144,10 @@ form input{flex:1;min-width:0}
   </div>
 </div>
 
-<!-- Sesli Arama Ekranı -->
+<!-- Sesli & Görüntülü Arama Ekranı -->
 <div id="call">
+  <video id="remoteVid" autoplay playsinline></video>
+  <video id="localVid" autoplay playsinline muted></video>
   <div id="callTop">
     <div id="avatar"></div>
     <b id="callName"></b>
@@ -148,6 +157,8 @@ form input{flex:1;min-width:0}
   <div id="callBtns">
     <button id="answer">Aç</button>
     <button id="mute">Sessiz</button>
+    <button id="camToggle">Kamera</button>
+    <button id="flipCam">Çevir</button>
     <button id="hang">Kapat</button>
   </div>
 </div>
@@ -254,7 +265,7 @@ $('pSave').onclick=async()=>{
     await setDoc(doc(db,'nicks',nick),{uid:me.uid,display:d,photo:tempPhoto},{merge:true});
     myDisplay=d; myPhoto=tempPhoto;
     $('profModal').classList.remove('on');
-    alert("Profil güncellendi! (Yeni sohbetlerde ve profillerde görünür.)");
+    alert("Profil güncellendi!");
   }catch(err){fail(err)}
 };
 
@@ -284,7 +295,6 @@ onAuthStateChanged(auth,async user=>{
         b.onclick=()=>openChat(d.id,c); $('list').append(b);
       });
     },fail),
-    // DÜZELTİLMİŞ 1. KISIM: Bileşik indeks gerektirmeyen gelen arama dinleyicisi
     onSnapshot(query(collection(db,'calls'),where('to','==',me.uid)),s=>{
       const now=Date.now();
       const d=s.docs.find(doc=>{
@@ -340,7 +350,9 @@ function openChat(id,c){
   const nm=title(c);
   $('title').textContent=nm;
   setAv($('chatAv'),nm,otherPhoto(c));
-  $('callBtn').hidden=c.group||c.members.length<2;
+  const hideCalls=c.group||c.members.length<2;
+  $('callBtn').hidden=hideCalls;
+  $('vidBtn').hidden=hideCalls;
   stopMsgs?.();
   stopMsgs=onSnapshot(query(collection(db,'chats',id,'messages'),orderBy('at'),limitToLast(200)),s=>{
     $('msgs').textContent="";
@@ -366,7 +378,7 @@ $('send').onsubmit=async e=>{
   }catch(err){$('text').value=text;fail(err)}
 };
 
-// --- STUN + TURN DESTEKLİ SESLİ ARAMA (WebRTC) ---
+// --- STUN + TURN DESTEKLİ SESLİ & GÖRÜNTÜLÜ ARAMA (WebRTC) ---
 const rtcConfig = {
   iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
@@ -383,12 +395,13 @@ const rtcConfig = {
     }
   ]
 };
-let pc, mic, callRef, callStops=[], timer, limit, iceQueue=[];
+let pc, mic, callRef, callStops=[], timer, limit, iceQueue=[], isVideo=false, facing='user';
 const dbg=t=>{$('callDebug').textContent=t||""};
 
-// DÜZELTİLMİŞ 2. KISIM: Buton görünürlükleri garantiye alındı
-function bar(text,canAnswer,who,photo){
+function bar(text,canAnswer,who,photo,video=isVideo){
+  isVideo=!!video;
   $('call').style.display='flex';
+  $('call').classList.toggle('has-video',isVideo);
   if(who){$('callName').textContent=who; setAv($('avatar'),who,photo||"")}
   $('callText').textContent=text;
 
@@ -397,6 +410,10 @@ function bar(text,canAnswer,who,photo){
   $('answer').style.display=canAnswer?'flex':'none';
   $('mute').hidden=!live;
   $('mute').style.display=live?'flex':'none';
+  $('camToggle').hidden=!(live && isVideo);
+  $('camToggle').style.display=(live && isVideo)?'flex':'none';
+  $('flipCam').hidden=!(live && isVideo);
+  $('flipCam').style.display=(live && isVideo)?'flex':'none';
   $('hang').hidden=false;
   $('hang').style.display='flex';
 
@@ -418,39 +435,76 @@ $('mute').onclick=()=>{
   $('mute').classList.toggle('off',!t.enabled);
 };
 
+$('camToggle').onclick=()=>{
+  const t=mic?.getVideoTracks()[0]; if(!t) return;
+  t.enabled=!t.enabled;
+  $('camToggle').textContent=t.enabled?"Kamera":"Kamera aç";
+  $('camToggle').classList.toggle('off',!t.enabled);
+};
+
+$('flipCam').onclick=async()=>{
+  if(!isVideo || !pc || !mic) return;
+  try{
+    facing=facing==='user'?'environment':'user';
+    const ns=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing}});
+    const newTrack=ns.getVideoTracks()[0];
+    const sender=pc.getSenders().find(s=>s.track?.kind==='video');
+    if(sender) await sender.replaceTrack(newTrack);
+    mic.getVideoTracks().forEach(t=>t.stop());
+    const audioTracks=mic.getAudioTracks();
+    mic=new MediaStream([...audioTracks,newTrack]);
+    $('localVid').srcObject=mic;
+    $('localVid').style.transform=facing==='user'?'scaleX(-1)':'none';
+  }catch(e){fail(e)}
+};
+
 async function flushIce(){
   while(iceQueue.length && pc?.remoteDescription){
     try{ await pc.addIceCandidate(iceQueue.shift()); }catch{}
   }
 }
 
-async function setup(mine,theirs){
+async function setup(mine,theirs,video){
   iceQueue=[];
-  dbg("Mikrofon isteniyor...");
+  dbg(video?"Kamera ve mikrofon isteniyor...":"Mikrofon isteniyor...");
   try{
-    if(!navigator.mediaDevices?.getUserMedia) throw new Error("Tarayıcın mikrofon erişimini desteklemiyor.");
-    mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    if(!navigator.mediaDevices?.getUserMedia) throw new Error("Tarayıcın kamera/mikrofon erişimini desteklemiyor.");
+    const constraints = video
+      ? {audio:{echoCancellation:true,noiseSuppression:true}, video:{facingMode:facing, width:{ideal:640}, height:{ideal:480}}}
+      : {audio:{echoCancellation:true,noiseSuppression:true}};
+    mic=await navigator.mediaDevices.getUserMedia(constraints);
   }catch(err){
     if(err.name==='NotFoundError' || err.code===8){
-      throw new Error("Bilgisayarda mikrofon bulunamadı. Bir kulaklık/mikrofon takıp tekrar dene.");
+      throw new Error(video?"Kamera veya mikrofon bulunamadı. Cihazlarını kontrol et.":"Bilgisayarda mikrofon bulunamadı. Bir kulaklık/mikrofon takıp tekrar dene.");
     }
     if(err.name==='NotAllowedError'){
-      throw new Error("Mikrofon izni reddedildi. Tarayıcı adres çubuğundaki kilit simgesinden izin ver.");
+      throw new Error("Kamera/mikrofon izni reddedildi. Tarayıcı adres çubuğundaki kilit simgesinden izin ver.");
     }
     throw err;
+  }
+  if(video){
+    $('localVid').srcObject=mic;
+    $('localVid').style.transform=facing==='user'?'scaleX(-1)':'none';
+    $('localVid').play().catch(()=>{});
   }
   pc=new RTCPeerConnection(rtcConfig);
   mic.getTracks().forEach(t=>pc.addTrack(t,mic));
   pc.onconnectionstatechange=()=>{
     const st=pc?.connectionState;
-    if(st==='connecting') dbg("Ses bağlantısı kuruluyor...");
+    if(st==='connecting') dbg("Bağlantı kuruluyor...");
     else if(st==='connected') dbg("Bağlantı aktif");
     else if(st==='failed') dbg("Bağlantı kurulamadı (ağ/TURN)");
     else if(st==='disconnected') dbg("Bağlantı koptu");
   };
   pc.ontrack=e=>{
-    $('remote').srcObject=e.streams[0];
-    $('remote').play().catch(()=>{});
+    const stream=e.streams[0];
+    if(video){
+      $('remoteVid').srcObject=stream;
+      $('remoteVid').play().catch(()=>{});
+    }else{
+      $('remote').srcObject=stream;
+      $('remote').play().catch(()=>{});
+    }
   };
   const ref=callRef;
   pc.onicecandidate=e=>{
@@ -480,36 +534,40 @@ function watchCall(){
       try{
         await pc.setRemoteDescription(d.answer);
         await flushIce();
-        bar("Görüşme sürüyor",false);
+        bar("Görüşme sürüyor",false,undefined,undefined,!!d.video);
       }catch(e){dbg("Hata: "+e.message);end(true);fail(e)}
     }
   }));
 }
 
-$('callBtn').onclick=async()=>{
+async function startCall(video){
   if(callRef) return;
   try{
-    bar("Aranıyor…",false,title(chat),otherPhoto(chat));
+    bar(video?"Görüntülü aranıyor…":"Aranıyor…",false,title(chat),otherPhoto(chat),video);
     dbg("Arama başlatılıyor...");
     callRef=doc(collection(db,'calls'));
-    await setup('fromIce','toIce');
+    await setup('fromIce','toIce',video);
     const offer=await pc.createOffer();
     await pc.setLocalDescription(offer);
     const to=chat.members.find(u=>u!==me.uid);
     await setDoc(callRef,{
-      from:me.uid,to,fromName:myName(),fromPhoto:myPhoto,status:'ringing',at:Date.now(),
+      from:me.uid,to,fromName:myName(),fromPhoto:myPhoto,video:!!video,status:'ringing',at:Date.now(),
       offer:{type:offer.type,sdp:offer.sdp}
     });
     dbg("Karşı taraf bekleniyor...");
     limit=setTimeout(()=>end(true),45000);
     watchCall();
   }catch(e){dbg("Hata: "+e.message);end(false);fail(e)}
-};
+}
+
+$('callBtn').onclick=()=>startCall(false);
+$('vidBtn').onclick=()=>startCall(true);
 
 function incoming(d){
+  const data=d.data(), video=!!data.video;
   callRef=d.ref;
-  bar("Seni arıyor…",true,d.data().fromName,d.data().fromPhoto||"");
-  dbg("Gelen arama");
+  bar(video?"Görüntülü arıyor…":"Seni arıyor…",true,data.fromName,data.fromPhoto||"",video);
+  dbg(video?"Gelen görüntülü arama":"Gelen sesli arama");
   navigator.vibrate?.([400,200,400]);
   limit=setTimeout(()=>end(false),45000);
   watchCall();
@@ -519,13 +577,13 @@ function incoming(d){
       $('answer').hidden=true;
       $('answer').style.display='none';
       clearTimeout(limit);
-      await setup('toIce','fromIce');
-      await pc.setRemoteDescription(d.data().offer);
+      await setup('toIce','fromIce',video);
+      await pc.setRemoteDescription(data.offer);
       await flushIce();
       const a=await pc.createAnswer();
       await pc.setLocalDescription(a);
       await updateDoc(callRef,{answer:{type:a.type,sdp:a.sdp},status:'active'});
-      bar("Görüşme sürüyor",false);
+      bar("Görüşme sürüyor",false,undefined,undefined,video);
     }catch(e){dbg("Hata: "+e.message);end(true);fail(e)}
   };
 }
@@ -536,12 +594,16 @@ function end(tell){
   if(tell && ref) updateDoc(ref,{status:'ended'}).catch(()=>{});
   callStops.forEach(s=>s()); callStops=[];
   clearTimeout(limit); clearInterval(timer); timer=null;
-  iceQueue=[];
+  iceQueue=[]; isVideo=false; facing='user';
   dbg("");
   $('mute').textContent="Sessiz"; $('mute').classList.remove('off');
+  $('camToggle').textContent="Kamera"; $('camToggle').classList.remove('off');
   pc?.close(); pc=null;
   mic?.getTracks().forEach(t=>t.stop()); mic=null;
   $('remote').srcObject=null;
+  $('remoteVid').srcObject=null;
+  $('localVid').srcObject=null;
+  $('call').classList.remove('has-video');
   $('call').style.display='none';
 }
 $('hang').onclick=()=>end(true);
