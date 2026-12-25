@@ -284,8 +284,13 @@ onAuthStateChanged(auth,async user=>{
         b.onclick=()=>openChat(d.id,c); $('list').append(b);
       });
     },fail),
-    onSnapshot(query(collection(db,'calls'),where('to','==',me.uid),where('status','==','ringing')),s=>{
-      const d=s.docs.find(d=>Date.now()-d.data().at<60000);
+    // DÜZELTİLMİŞ 1. KISIM: Bileşik indeks gerektirmeyen gelen arama dinleyicisi
+    onSnapshot(query(collection(db,'calls'),where('to','==',me.uid)),s=>{
+      const now=Date.now();
+      const d=s.docs.find(doc=>{
+        const x=doc.data();
+        return x.status==='ringing' && Math.abs(now-(x.at||0))<120000;
+      });
       if(d && !callRef) incoming(d);
     },fail)
   ];
@@ -381,14 +386,21 @@ const rtcConfig = {
 let pc, mic, callRef, callStops=[], timer, limit, iceQueue=[];
 const dbg=t=>{$('callDebug').textContent=t||""};
 
+// DÜZELTİLMİŞ 2. KISIM: Buton görünürlükleri garantiye alındı
 function bar(text,canAnswer,who,photo){
   $('call').style.display='flex';
   if(who){$('callName').textContent=who; setAv($('avatar'),who,photo||"")}
   $('callText').textContent=text;
-  $('answer').hidden=!canAnswer;
+
   const live=text==="Görüşme sürüyor";
-  $('call').classList.toggle('ringing',!live);
+  $('answer').hidden=!canAnswer;
+  $('answer').style.display=canAnswer?'flex':'none';
   $('mute').hidden=!live;
+  $('mute').style.display=live?'flex':'none';
+  $('hang').hidden=false;
+  $('hang').style.display='flex';
+
+  $('call').classList.toggle('ringing',!live);
   if(live && !timer){
     clearTimeout(limit);
     const start=Date.now();
@@ -504,7 +516,9 @@ function incoming(d){
 
   $('answer').onclick=async()=>{
     try{
-      $('answer').hidden=true; clearTimeout(limit);
+      $('answer').hidden=true;
+      $('answer').style.display='none';
+      clearTimeout(limit);
       await setup('toIce','fromIce');
       await pc.setRemoteDescription(d.data().offer);
       await flushIce();
