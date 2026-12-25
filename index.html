@@ -35,16 +35,17 @@ button.p{background:var(--brand);color:#fff}
 form{display:flex;gap:8px;padding:8px 12px}
 form input{flex:1;min-width:0}
 
-/* Düzeltilmiş Arama Ekranı (UI) */
+/* Arama Ekranı (UI) */
 #call{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:80px 24px 60px;background:linear-gradient(160deg,#1a1738f2,#0d0b1ef7);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);color:#fff}
-#callTop{display:flex;flex-direction:column;align-items:center;gap:16px}
+#callTop{display:flex;flex-direction:column;align-items:center;gap:14px}
 #avatar{width:124px;height:124px;border-radius:50%;display:grid;place-items:center;font-size:3.2rem;font-weight:700;background:linear-gradient(135deg,#ffffff33,#ffffff11);border:2px solid #ffffff55;box-shadow:0 10px 30px #0006}
 #call.ringing #avatar{animation:ring 1.6s ease-out infinite}
 @keyframes ring{0%{box-shadow:0 0 0 0 #ffffff66}100%{box-shadow:0 0 0 42px #ffffff00}}
 @media(prefers-reduced-motion:reduce){#call.ringing #avatar{animation:none}}
 #callName{font-size:1.75rem;letter-spacing:-.02em}
-#callText{font-size:1rem;opacity:.8;background:#ffffff1a;padding:6px 14px;border-radius:99px;font-variant-numeric:tabular-nums}
-#callBtns{display:flex;gap:18px;align-items:center;justify-content:center;width:100%;max-width:340px}
+#callText{font-size:1rem;opacity:.9;background:#ffffff1f;padding:6px 14px;border-radius:99px;font-variant-numeric:tabular-nums}
+#callDebug{font-size:.78rem;opacity:.7;color:#a5b4fc;text-align:center;min-height:1.2em}
+#callBtns{display:flex;gap:16px;align-items:center;justify-content:center;width:100%;max-width:340px}
 #callBtns button{flex:1;height:56px;border-radius:28px;font-weight:600;border:0;color:#fff;background:#ffffff24;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px #0004}
 #callBtns #answer{background:#24b35a}
 #callBtns #mute.off{background:#ff9f0a;color:#000}
@@ -105,6 +106,7 @@ form input{flex:1;min-width:0}
     <div id="avatar"></div>
     <b id="callName"></b>
     <span id="callText"></span>
+    <small id="callDebug"></small>
   </div>
   <div id="callBtns">
     <button id="answer">Aç</button>
@@ -250,15 +252,25 @@ $('send').onsubmit=async e=>{
   }catch(err){$('text').value=text;fail(err)}
 };
 
-// --- DÜZELTİLMİŞ SESLİ ARAMA (WebRTC) ---
+// --- STUN + TURN DESTEKLİ SESLİ ARAMA (WebRTC) ---
 const rtcConfig = {
   iceServers: [
-    {urls: 'stun:stun.l.google.com:19302'},
-    {urls: 'stun:stun1.l.google.com:19302'},
-    {urls: 'stun:stun2.l.google.com:19302'}
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    {
+      urls: 'turn:openrelay.metered.ca:80',
+      username: 'openrelayproject',
+      credential: 'openrelayproject'
+    },
+    {
+      urls: 'turn:openrelay.metered.ca:443',
+      username: 'openrelayproject',
+      credential: 'openrelayproject'
+    }
   ]
 };
 let pc, mic, callRef, callStops=[], timer, limit, iceQueue=[];
+const dbg=t=>{$('callDebug').textContent=t||""};
 
 function bar(text,canAnswer,who){
   $('call').style.display='flex';
@@ -293,9 +305,17 @@ async function flushIce(){
 
 async function setup(mine,theirs){
   iceQueue=[];
+  dbg("Mikrofon isteniyor...");
   mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
   pc=new RTCPeerConnection(rtcConfig);
   mic.getTracks().forEach(t=>pc.addTrack(t,mic));
+  pc.onconnectionstatechange=()=>{
+    const st=pc?.connectionState;
+    if(st==='connecting') dbg("Ses bağlantısı kuruluyor...");
+    else if(st==='connected') dbg("Bağlantı aktif");
+    else if(st==='failed') dbg("Bağlantı kurulamadı (ağ/TURN)");
+    else if(st==='disconnected') dbg("Bağlantı koptu");
+  };
   pc.ontrack=e=>{
     $('remote').srcObject=e.streams[0];
     $('remote').play().catch(()=>{});
@@ -329,7 +349,7 @@ function watchCall(){
         await pc.setRemoteDescription(d.answer);
         await flushIce();
         bar("Görüşme sürüyor",false);
-      }catch(e){end(true);fail(e)}
+      }catch(e){dbg("Hata: "+e.message);end(true);fail(e)}
     }
   }));
 }
@@ -338,6 +358,7 @@ $('callBtn').onclick=async()=>{
   if(callRef) return;
   try{
     bar("Aranıyor…",false,title(chat));
+    dbg("Arama başlatılıyor...");
     callRef=doc(collection(db,'calls'));
     await setup('fromIce','toIce');
     const offer=await pc.createOffer();
@@ -347,14 +368,16 @@ $('callBtn').onclick=async()=>{
       from:me.uid,to,fromName:myName(),status:'ringing',at:Date.now(),
       offer:{type:offer.type,sdp:offer.sdp}
     });
+    dbg("Karşı taraf bekleniyor...");
     limit=setTimeout(()=>end(true),45000);
     watchCall();
-  }catch(e){end(false);fail(e)}
+  }catch(e){dbg("Hata: "+e.message);end(false);fail(e)}
 };
 
 function incoming(d){
   callRef=d.ref;
   bar("Seni arıyor…",true,d.data().fromName);
+  dbg("Gelen arama");
   navigator.vibrate?.([400,200,400]);
   limit=setTimeout(()=>end(false),45000);
   watchCall();
@@ -369,7 +392,7 @@ function incoming(d){
       await pc.setLocalDescription(a);
       await updateDoc(callRef,{answer:{type:a.type,sdp:a.sdp},status:'active'});
       bar("Görüşme sürüyor",false);
-    }catch(e){end(true);fail(e)}
+    }catch(e){dbg("Hata: "+e.message);end(true);fail(e)}
   };
 }
 
@@ -380,6 +403,7 @@ function end(tell){
   callStops.forEach(s=>s()); callStops=[];
   clearTimeout(limit); clearInterval(timer); timer=null;
   iceQueue=[];
+  dbg("");
   $('mute').textContent="Sessiz"; $('mute').classList.remove('off');
   pc?.close(); pc=null;
   mic?.getTracks().forEach(t=>t.stop()); mic=null;
