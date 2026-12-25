@@ -6,52 +6,50 @@
 <title>4M</title>
 <style>
 :root{color-scheme:light;--bg:#fff;--soft:#eef0f8;--ink:#171a2e;--brand:#3d3bd1;--mine:#dddcff;--bad:#c62f45}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#12142a;--soft:#1e2140;--ink:#eceefe;--brand:#6c69ff;--mine:#343294;--bad:#e4566c}}
-*{box-sizing:border-box;margin:0}
-html,body{height:100%}
-body{font:16px system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-.scr{display:none;flex-direction:column;height:100%;max-width:640px;margin:auto}
-.scr.on{display:flex}
-header{display:flex;gap:8px;align-items:center;padding:12px;background:var(--soft)}
-header b{flex:1;font-size:1.2rem}
-input,button{font:inherit;border:0;border-radius:10px;padding:11px 14px;background:var(--soft);color:var(--ink)}
-header button{background:var(--bg)}
-button.p{background:var(--brand);color:#fff}
-#auth{justify-content:center;gap:10px;padding:24px}
-#auth h1{font-size:4rem;color:var(--brand);letter-spacing:-.06em}
-#list,#msgs{flex:1;overflow:auto;padding:8px}
-.row{display:block;width:100%;text-align:left;background:none;border-bottom:1px solid var(--soft);border-radius:0}
-.row small{display:block;opacity:.6;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.m{width:fit-content;max-width:80%;margin:6px 0;padding:8px 12px;border-radius:14px;background:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere}
-.m.me{margin-left:auto;background:var(--mine)}
-.m small{display:block;font-size:.75rem;opacity:.65}
-form{display:flex;gap:8px;padding:8px}
-form input{flex:1;min-width:0}
-#call{position:fixed;inset:auto 12px 80px;display:none;gap:8px;align-items:center;padding:14px;border-radius:14px;background:var(--ink);color:var(--bg)}
-#call span{flex:1}
-
-/* temalar */
 :root[data-t=glass]{color-scheme:dark;--bg:#1b1650;--soft:#ffffff1f;--ink:#fff;--brand:#0a84ff;--mine:#0a84ff8c;--bad:#ff453a}
 :root[data-t=light]{color-scheme:light;--bg:#fff;--soft:#eef0f8;--ink:#171a2e;--brand:#3d3bd1;--mine:#dddcff;--bad:#c62f45}
 :root[data-t=night]{color-scheme:dark;--bg:#000;--soft:#17171c;--ink:#f2f2f5;--brand:#7d5cff;--mine:#35257a;--bad:#e4566c}
 :root[data-t=green]{color-scheme:dark;--bg:#0b141a;--soft:#1f2c34;--ink:#e9edef;--brand:#00a884;--mine:#005c4b;--bad:#f15c6d}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font:16px system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 :root[data-t=glass] body{background:radial-gradient(circle at 15% 15%,#ff5fa2,transparent 45%),radial-gradient(circle at 90% 35%,#19c8ff,transparent 45%),radial-gradient(circle at 35% 95%,#8b5cff,transparent 55%),var(--bg)}
-:root[data-t=glass] :is(header,.row,.m,input,button,#call){backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border:1px solid #ffffff40;box-shadow:inset 0 1px 1px #ffffff59,0 6px 20px #0003}
-header{margin:8px;border-radius:22px;flex-wrap:wrap}
-input,button{border-radius:22px;cursor:pointer}
-.row{border-radius:18px;margin-bottom:6px;background:var(--soft);border:0}
-select{font:inherit;border:0;border-radius:22px;padding:10px;background:var(--bg);color:var(--ink)}
-/* arama ekranı */
-#call{position:fixed;inset:0;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#14123aee;color:#fff}
-#avatar{width:130px;height:130px;border-radius:50%;display:grid;place-items:center;font-size:3.5rem;background:#ffffff26;border:1px solid #fff6}
-#call.ringing #avatar{animation:ring 1.4s infinite}
-@keyframes ring{from{box-shadow:0 0 0 0 #fff8}to{box-shadow:0 0 0 45px #fff0}}
+:root[data-t=glass] :is(header,.row,.m,input,button,select){backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border:1px solid #ffffff40;box-shadow:inset 0 1px 1px #ffffff59,0 6px 20px #0003}
+.scr{display:none;flex-direction:column;height:100%;max-width:640px;margin:auto}
+.scr.on{display:flex}
+header{display:flex;gap:8px;align-items:center;padding:10px 12px;margin:8px;border-radius:22px;background:var(--soft);flex-wrap:wrap}
+header b{flex:1;font-size:1.2rem;padding-left:4px}
+input,button,select{font:inherit;border:0;border-radius:22px;padding:10px 14px;background:var(--soft);color:var(--ink)}
+header button,select{background:var(--bg);cursor:pointer}
+button{cursor:pointer;transition:transform .1s,opacity .15s}
+button:active{transform:scale(.96)}
+button.p{background:var(--brand);color:#fff}
+#auth{justify-content:center;gap:10px;padding:24px}
+#auth h1{font-size:4rem;color:var(--brand);letter-spacing:-.06em}
+#list,#msgs{flex:1;overflow:auto;padding:8px 12px}
+.row{display:block;width:100%;text-align:left;border-radius:18px;margin-bottom:6px;background:var(--soft);border:0;padding:12px 16px}
+.row small{display:block;opacity:.65;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-top:2px}
+.m{width:fit-content;max-width:80%;margin:6px 0;padding:8px 14px;border-radius:16px;background:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere}
+.m.me{margin-left:auto;background:var(--mine)}
+.m small{display:block;font-size:.7rem;opacity:.65;margin-top:2px}
+form{display:flex;gap:8px;padding:8px 12px}
+form input{flex:1;min-width:0}
+
+/* Düzeltilmiş Arama Ekranı (UI) */
+#call{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:80px 24px 60px;background:linear-gradient(160deg,#1a1738f2,#0d0b1ef7);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);color:#fff}
+#callTop{display:flex;flex-direction:column;align-items:center;gap:16px}
+#avatar{width:124px;height:124px;border-radius:50%;display:grid;place-items:center;font-size:3.2rem;font-weight:700;background:linear-gradient(135deg,#ffffff33,#ffffff11);border:2px solid #ffffff55;box-shadow:0 10px 30px #0006}
+#call.ringing #avatar{animation:ring 1.6s ease-out infinite}
+@keyframes ring{0%{box-shadow:0 0 0 0 #ffffff66}100%{box-shadow:0 0 0 42px #ffffff00}}
 @media(prefers-reduced-motion:reduce){#call.ringing #avatar{animation:none}}
-#callName{font-size:1.8rem}
-#callBtns{display:flex;gap:14px;margin-top:60px}
-#call button{background:#ffffff2e;color:#fff;min-width:96px;padding:16px}
-#call #answer{background:#24b35a}
-#call #hang{background:#e5484d}
+#callName{font-size:1.75rem;letter-spacing:-.02em}
+#callText{font-size:1rem;opacity:.8;background:#ffffff1a;padding:6px 14px;border-radius:99px;font-variant-numeric:tabular-nums}
+#callBtns{display:flex;gap:18px;align-items:center;justify-content:center;width:100%;max-width:340px}
+#callBtns button{flex:1;height:56px;border-radius:28px;font-weight:600;border:0;color:#fff;background:#ffffff24;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px #0004}
+#callBtns #answer{background:#24b35a}
+#callBtns #mute.off{background:#ff9f0a;color:#000}
+#callBtns #hang{background:#e5484d}
+
 [hidden]{display:none!important}
 @media(min-width:800px){
   body.in{display:grid;grid-template-columns:360px 1fr;grid-template-rows:100%}
@@ -72,25 +70,55 @@ select{font:inherit;border:0;border-radius:22px;padding:10px;background:var(--bg
   <button class="p" id="login">Giriş yap</button>
   <button id="signup">Hesap oluştur</button>
 </section>
+
 <section id="home" class="scr">
-  <header><b>4M</b><button id="newDm">Yeni sohbet</button><button id="newGroup">Yeni grup</button><select id="theme" aria-label="Tema"><option value="glass">Liquid Glass</option><option value="light">Açık</option><option value="night">Gece</option><option value="green">Yeşil</option></select><button id="logout">Çıkış</button></header>
+  <header>
+    <b>4M</b>
+    <button id="newDm">Yeni sohbet</button>
+    <button id="newGroup">Yeni grup</button>
+    <select id="theme" aria-label="Tema">
+      <option value="glass">Liquid Glass</option>
+      <option value="light">Açık</option>
+      <option value="night">Gece</option>
+      <option value="green">Yeşil</option>
+    </select>
+    <button id="logout">Çıkış</button>
+  </header>
   <div id="list"></div>
 </section>
+
 <section id="chat" class="scr">
-  <header><button id="back" aria-label="Geri">‹</button><b id="title">Bir sohbet seç</b><button id="callBtn">Ara</button></header>
+  <header>
+    <button id="back" aria-label="Geri">‹</button>
+    <b id="title">Bir sohbet seç</b>
+    <button id="callBtn" class="p">📞 Ara</button>
+  </header>
   <div id="msgs"></div>
-  <form id="send"><input id="text" placeholder="Mesaj yaz" autocomplete="off"><button class="p">Gönder</button></form>
+  <form id="send">
+    <input id="text" placeholder="Mesaj yaz" autocomplete="off">
+    <button class="p">Gönder</button>
+  </form>
 </section>
-<div id="call"><div id="avatar"></div><b id="callName"></b><span id="callText"></span>
-  <div id="callBtns"><button id="answer">Aç</button><button id="mute">Sessize al</button><button id="hang">Kapat</button></div></div>
-<audio id="remote" autoplay></audio>
+
+<div id="call">
+  <div id="callTop">
+    <div id="avatar"></div>
+    <b id="callName"></b>
+    <span id="callText"></span>
+  </div>
+  <div id="callBtns">
+    <button id="answer">Aç</button>
+    <button id="mute">Sessiz</button>
+    <button id="hang">Kapat</button>
+  </div>
+</div>
+<audio id="remote" autoplay playsinline></audio>
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,setPersistence,browserLocalPersistence} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,doc,collection,getDoc,setDoc,addDoc,updateDoc,onSnapshot,query,where,orderBy,limitToLast} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-// 1) Firebase konsolundan aldığın ayarları buraya yapıştır
 const config = {
   apiKey: "AIzaSyCKyDymD77KrbcIfQUrUkJ69BNkIEdd4y0",
   authDomain: "m4obile.firebaseapp.com",
@@ -106,11 +134,12 @@ const setTheme=t=>{document.documentElement.dataset.t=t;$('theme').value=t;try{l
 let saved; try{saved=localStorage.getItem('t')}catch{}
 setTheme(saved||'glass');
 $('theme').onchange=e=>setTheme(e.target.value);
-let me, chatId, chat, stops=[], stopMsgs;
+
+let me, chatId, chat, stops=[], stopMsgs, nick;
 const fail=e=>alert("İşlem yapılamadı: "+(e.code||e.message));
 const title=c=>c.group?c.name:(c.members.map(u=>c.names[u]).filter((_,i)=>c.members[i]!==me.uid)[0]||"Ben");
-let nick;
 const clean=v=>(v||"").trim().toLowerCase();
+
 async function ensureNick(){
   const ref=doc(db,'users',me.email), old=await getDoc(ref);
   if(old.data()?.nick) return nick=old.data().nick;
@@ -126,7 +155,7 @@ async function ensureNick(){
       alert("Bu nickname alınmış.");
     }
     v=clean(prompt("Nickname seç (3-20: a-z, 0-9, _). Türkçe harf kullanma."));
-    if(!v) throw new Error("Nickname seçmeden devam edilemez. Sayfayı yenile.");
+    if(!v) throw new Error("Nickname seçmeden devam edilemez.");
   }
 }
 
@@ -154,7 +183,7 @@ onAuthStateChanged(auth,async user=>{
     },fail),
     onSnapshot(query(collection(db,'calls'),where('to','==',me.uid),where('status','==','ringing')),s=>{
       const d=s.docs.find(d=>Date.now()-d.data().at<60000);
-      if(d && !pc) incoming(d);
+      if(d && !callRef) incoming(d);
     },fail)
   ];
 });
@@ -177,6 +206,7 @@ $('newDm').onclick=async()=>{
     openChat(id,c);
   }catch(e){fail(e)}
 };
+
 $('newGroup').onclick=async()=>{
   try{
     const name=prompt("Grubun adı:")?.trim(); if(!name) return;
@@ -220,9 +250,16 @@ $('send').onsubmit=async e=>{
   }catch(err){$('text').value=text;fail(err)}
 };
 
-// Sesli arama (bire bir, WebRTC)
-let pc, mic, callRef, callStops=[];
-let timer, limit;
+// --- DÜZELTİLMİŞ SESLİ ARAMA (WebRTC) ---
+const rtcConfig = {
+  iceServers: [
+    {urls: 'stun:stun.l.google.com:19302'},
+    {urls: 'stun:stun1.l.google.com:19302'},
+    {urls: 'stun:stun2.l.google.com:19302'}
+  ]
+};
+let pc, mic, callRef, callStops=[], timer, limit, iceQueue=[];
+
 function bar(text,canAnswer,who){
   $('call').style.display='flex';
   if(who){$('callName').textContent=who;$('avatar').textContent=[...who][0].toUpperCase()}
@@ -234,62 +271,120 @@ function bar(text,canAnswer,who){
   if(live && !timer){
     clearTimeout(limit);
     const start=Date.now();
-    timer=setInterval(()=>{const n=Math.floor((Date.now()-start)/1000);$('callText').textContent=Math.floor(n/60)+":"+String(n%60).padStart(2,'0')},1000);
+    timer=setInterval(()=>{
+      const n=Math.floor((Date.now()-start)/1000);
+      $('callText').textContent=Math.floor(n/60)+":"+String(n%60).padStart(2,'0');
+    },1000);
   }
 }
-$('mute').onclick=()=>{const t=mic?.getAudioTracks()[0];if(!t)return;t.enabled=!t.enabled;$('mute').textContent=t.enabled?"Sessize al":"Sesi aç"};
+
+$('mute').onclick=()=>{
+  const t=mic?.getAudioTracks()[0]; if(!t) return;
+  t.enabled=!t.enabled;
+  $('mute').textContent=t.enabled?"Sessiz":"Sesi aç";
+  $('mute').classList.toggle('off',!t.enabled);
+};
+
+async function flushIce(){
+  while(iceQueue.length && pc?.remoteDescription){
+    try{ await pc.addIceCandidate(iceQueue.shift()); }catch{}
+  }
+}
 
 async function setup(mine,theirs){
-  mic=await navigator.mediaDevices.getUserMedia({audio:true});
-  pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+  iceQueue=[];
+  mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+  pc=new RTCPeerConnection(rtcConfig);
   mic.getTracks().forEach(t=>pc.addTrack(t,mic));
-  pc.ontrack=e=>$('remote').srcObject=e.streams[0];
+  pc.ontrack=e=>{
+    $('remote').srcObject=e.streams[0];
+    $('remote').play().catch(()=>{});
+  };
   const ref=callRef;
-  pc.onicecandidate=e=>e.candidate&&addDoc(collection(ref,mine),e.candidate.toJSON());
-  return ()=>callStops.push(onSnapshot(collection(ref,theirs),s=>s.docChanges().forEach(c=>c.type==='added'&&pc?.addIceCandidate(c.doc.data()))));
+  pc.onicecandidate=e=>{
+    if(e.candidate && callRef===ref){
+      addDoc(collection(ref,mine),e.candidate.toJSON()).catch(()=>{});
+    }
+  };
+  callStops.push(onSnapshot(collection(ref,theirs),s=>{
+    s.docChanges().forEach(c=>{
+      if(c.type==='added'){
+        const cand=c.doc.data();
+        if(pc?.remoteDescription){
+          pc.addIceCandidate(cand).catch(()=>{});
+        }else{
+          iceQueue.push(cand);
+        }
+      }
+    });
+  }));
 }
-function watch(onAnswer){
+
+function watchCall(){
   callStops.push(onSnapshot(callRef,async s=>{
     const d=s.data(); if(!d) return;
     if(d.status==='ended') return end(false);
-    if(d.answer && pc && !pc.currentRemoteDescription && d.from===me.uid){
-      await pc.setRemoteDescription(d.answer); onAnswer?.(); bar("Görüşme sürüyor");
+    if(d.answer && pc && !pc.remoteDescription && d.from===me.uid){
+      try{
+        await pc.setRemoteDescription(d.answer);
+        await flushIce();
+        bar("Görüşme sürüyor",false);
+      }catch(e){end(true);fail(e)}
     }
   }));
 }
+
 $('callBtn').onclick=async()=>{
-  if(pc) return;
+  if(callRef) return;
   try{
     bar("Aranıyor…",false,title(chat));
     callRef=doc(collection(db,'calls'));
-    const listen=await setup('fromIce','toIce');
+    await setup('fromIce','toIce');
     const offer=await pc.createOffer();
-    const to=chat.members.find(u=>u!==me.uid);
-    await setDoc(callRef,{from:me.uid,to,fromName:myName(),status:'ringing',at:Date.now(),offer:{type:offer.type,sdp:offer.sdp}});
     await pc.setLocalDescription(offer);
-    bar("Aranıyor…",false,title(chat)); limit=setTimeout(()=>end(true),45000); watch(listen);
+    const to=chat.members.find(u=>u!==me.uid);
+    await setDoc(callRef,{
+      from:me.uid,to,fromName:myName(),status:'ringing',at:Date.now(),
+      offer:{type:offer.type,sdp:offer.sdp}
+    });
+    limit=setTimeout(()=>end(true),45000);
+    watchCall();
   }catch(e){end(false);fail(e)}
 };
+
 function incoming(d){
-  callRef=d.ref; bar("Seni arıyor…",true,d.data().fromName); watch(); navigator.vibrate?.([400,200,400]);
+  callRef=d.ref;
+  bar("Seni arıyor…",true,d.data().fromName);
+  navigator.vibrate?.([400,200,400]);
   limit=setTimeout(()=>end(false),45000);
+  watchCall();
+
   $('answer').onclick=async()=>{
     try{
       $('answer').hidden=true; clearTimeout(limit);
-      const listen=await setup('toIce','fromIce');
+      await setup('toIce','fromIce');
       await pc.setRemoteDescription(d.data().offer);
-      const a=await pc.createAnswer(); await pc.setLocalDescription(a);
+      await flushIce();
+      const a=await pc.createAnswer();
+      await pc.setLocalDescription(a);
       await updateDoc(callRef,{answer:{type:a.type,sdp:a.sdp},status:'active'});
-      listen(); bar("Görüşme sürüyor");
+      bar("Görüşme sürüyor",false);
     }catch(e){end(true);fail(e)}
   };
 }
+
 function end(tell){
-  if(tell && callRef) updateDoc(callRef,{status:'ended'}).catch(()=>{});
+  const ref=callRef;
+  callRef=null;
+  if(tell && ref) updateDoc(ref,{status:'ended'}).catch(()=>{});
   callStops.forEach(s=>s()); callStops=[];
-  clearTimeout(limit); clearInterval(timer); timer=null; $('mute').textContent="Sessize al";
-  pc?.close(); mic?.getTracks().forEach(t=>t.stop());
-  pc=mic=callRef=null; $('call').style.display='none';
+  clearTimeout(limit); clearInterval(timer); timer=null;
+  iceQueue=[];
+  $('mute').textContent="Sessiz"; $('mute').classList.remove('off');
+  pc?.close(); pc=null;
+  mic?.getTracks().forEach(t=>t.stop()); mic=null;
+  $('remote').srcObject=null;
+  $('call').style.display='none';
 }
 $('hang').onclick=()=>end(true);
 </script>
