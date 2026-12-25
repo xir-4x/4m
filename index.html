@@ -24,6 +24,7 @@ header button,select{background:var(--bg);cursor:pointer;font-size:.9rem}
 button{cursor:pointer;transition:transform .1s,opacity .15s}
 button:active{transform:scale(.96)}
 button.p{background:var(--brand);color:#fff}
+#notifBtn.on{background:#24b35a;color:#fff}
 #auth{justify-content:center;gap:10px;padding:24px}
 #auth h1{font-size:4rem;color:var(--brand);letter-spacing:-.06em}
 #list,#msgs{flex:1;overflow:auto;padding:8px 12px}
@@ -97,6 +98,7 @@ form input{flex:1;min-width:0}
 <section id="home" class="scr">
   <header>
     <b>4M</b>
+    <button id="notifBtn" title="Bildirimleri aç">🔔</button>
     <button id="profBtn">Profil</button>
     <button id="newDm">Yeni sohbet</button>
     <button id="newGroup">Grup</button>
@@ -184,6 +186,84 @@ const setTheme=t=>{document.documentElement.dataset.t=t;$('theme').value=t;try{l
 let saved; try{saved=localStorage.getItem('t')}catch{}
 setTheme(saved||'glass');
 $('theme').onchange=e=>setTheme(e.target.value);
+
+// --- BİLDİRİM & SES SİSTEMİ ---
+let audioCtx, ringTimer;
+const seenChatAt = new Map();
+let chatsLoadedOnce = false;
+
+function updateNotifBtn(){
+  if(!('Notification' in window)){ $('notifBtn').hidden=true; return; }
+  const ok = Notification.permission === 'granted';
+  $('notifBtn').classList.toggle('on', ok);
+  $('notifBtn').textContent = ok ? '🔔' : '🔕';
+  $('notifBtn').title = ok ? 'Bildirimler açık' : 'Bildirimleri açmak için tıkla';
+}
+updateNotifBtn();
+
+$('notifBtn').onclick = async () => {
+  if(!('Notification' in window)) return alert("Tarayıcın bildirimleri desteklemiyor.");
+  if(Notification.permission === 'granted'){
+    notify("4M Bildirimler", "Bildirimler aktif ve çalışıyor!", null, "test");
+    playTone('msg');
+    return;
+  }
+  const p = await Notification.requestPermission();
+  updateNotifBtn();
+  if(p === 'granted'){
+    notify("4M", "Bildirimler başarıyla açıldı!");
+    playTone('msg');
+  }else{
+    alert("Bildirim izni verilmedi. Tarayıcı adres çubuğundaki kilit simgesinden izin verebilirsin.");
+  }
+};
+
+function playTone(type){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+    if(type === 'msg'){
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(587.33, now);
+      osc.frequency.setValueAtTime(880, now + 0.08);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      osc.start(now); osc.stop(now + 0.35);
+    }else if(type === 'ring'){
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.15);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+      osc.start(now); osc.stop(now + 0.6);
+    }
+  }catch{}
+}
+
+function startRingtone(){
+  stopRingtone();
+  playTone('ring');
+  ringTimer = setInterval(()=>playTone('ring'), 2500);
+}
+function stopRingtone(){
+  clearInterval(ringTimer);
+  ringTimer = null;
+}
+
+function notify(heading, body, onClick, tag){
+  if(!('Notification' in window) || Notification.permission !== 'granted') return;
+  try{
+    const n = new Notification(heading, { body, tag: tag || undefined, silent: true });
+    n.onclick = () => {
+      window.focus();
+      onClick?.();
+      n.close();
+    };
+  }catch{}
+}
 
 let me, chatId, chat, stops=[], stopMsgs, nick, myDisplay="", myPhoto="";
 const fail=e=>alert("İşlem yapılamadı: "+(e.code||e.message));
@@ -282,18 +362,34 @@ onAuthStateChanged(auth,async user=>{
   document.body.classList.add('in');
   try{await ensureNick()}catch(e){return fail(e)}
   stops.forEach(s=>s());
+  chatsLoadedOnce = false;
+  seenChatAt.clear();
   stops=[
     onSnapshot(query(collection(db,'chats'),where('members','array-contains',me.uid)),s=>{
       $('list').textContent=s.empty?"Henüz sohbet yok. Yukarıdan bir sohbet başlat.":"";
       s.docs.sort((a,b)=>b.data().at-a.data().at).forEach(d=>{
-        const c=d.data(), b=document.createElement('button'), av=document.createElement('div'), info=document.createElement('div'), t=document.createElement('b'), p=document.createElement('small');
+        const c=d.data(), nm=title(c);
+        const prevAt = seenChatAt.get(d.id) || 0;
+        const curAt = c.at || 0;
+
+        // Yeni mesaj geldiyse ve gönderen biz değilsek bildirim ver
+        if(chatsLoadedOnce && curAt > prevAt && c.last && c.lastUid && c.lastUid !== me.uid){
+          const isOpen = (chatId === d.id && $('chat').classList.contains('on') && !document.hidden);
+          if(!isOpen){
+            playTone('msg');
+            notify(nm, c.last, ()=>openChat(d.id, c), "msg-" + d.id);
+          }
+        }
+        seenChatAt.set(d.id, curAt);
+
+        const b=document.createElement('button'), av=document.createElement('div'), info=document.createElement('div'), t=document.createElement('b'), p=document.createElement('small');
         b.className='row'; av.className='av'; info.className='info';
-        const nm=title(c);
         setAv(av,nm,otherPhoto(c));
         t.textContent=nm; p.textContent=c.last||"";
         info.append(t,p); b.append(av,info);
         b.onclick=()=>openChat(d.id,c); $('list').append(b);
       });
+      chatsLoadedOnce = true;
     },fail),
     onSnapshot(query(collection(db,'calls'),where('to','==',me.uid)),s=>{
       const now=Date.now();
@@ -374,7 +470,7 @@ $('send').onsubmit=async e=>{
   const at=Date.now(), id=chatId;
   try{
     await addDoc(collection(db,'chats',id,'messages'),{uid:me.uid,text,at});
-    await updateDoc(doc(db,'chats',id),{last:text,at});
+    await updateDoc(doc(db,'chats',id),{last:text,lastUid:me.uid,at});
   }catch(err){$('text').value=text;fail(err)}
 };
 
@@ -420,6 +516,7 @@ function bar(text,canAnswer,who,photo,video=isVideo){
   $('call').classList.toggle('ringing',!live);
   if(live && !timer){
     clearTimeout(limit);
+    stopRingtone();
     const start=Date.now();
     timer=setInterval(()=>{
       const n=Math.floor((Date.now()-start)/1000);
@@ -569,11 +666,19 @@ function incoming(d){
   bar(video?"Görüntülü arıyor…":"Seni arıyor…",true,data.fromName,data.fromPhoto||"",video);
   dbg(video?"Gelen görüntülü arama":"Gelen sesli arama");
   navigator.vibrate?.([400,200,400]);
+  startRingtone();
+  notify(
+    data.fromName || "4M",
+    video ? "Görüntülü arama geliyor…" : "Sesli arama geliyor…",
+    null,
+    "call-" + d.id
+  );
   limit=setTimeout(()=>end(false),45000);
   watchCall();
 
   $('answer').onclick=async()=>{
     try{
+      stopRingtone();
       $('answer').hidden=true;
       $('answer').style.display='none';
       clearTimeout(limit);
@@ -589,6 +694,7 @@ function incoming(d){
 }
 
 function end(tell){
+  stopRingtone();
   const ref=callRef;
   callRef=null;
   if(tell && ref) updateDoc(ref,{status:'ended'}).catch(()=>{});
