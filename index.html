@@ -53,12 +53,20 @@ select{font:inherit;border:0;border-radius:22px;padding:10px;background:var(--bg
 #call #answer{background:#24b35a}
 #call #hang{background:#e5484d}
 [hidden]{display:none!important}
+@media(min-width:800px){
+  body.in{display:grid;grid-template-columns:360px 1fr;grid-template-rows:100%}
+  body.in :is(#home,#chat){display:flex;max-width:none;width:100%;margin:0;min-height:0;min-width:0}
+  body.in #home{border-right:1px solid #8884}
+  body.in #back{display:none}
+  .m{max-width:60%}
+}
+#chat:not(.sel) :is(#send,#callBtn){display:none}
 </style>
 </head>
 <body>
-<section id="auth" class="scr on">
+<section id="auth" class="scr">
   <h1>4M</h1>
-  <input id="name" placeholder="Adın (yeni hesap için)">
+  <input id="name" placeholder="Nickname (yeni hesap için)" autocapitalize="none">
   <input id="email" type="email" placeholder="E-posta">
   <input id="pass" type="password" placeholder="Şifre (en az 6 karakter)">
   <button class="p" id="login">Giriş yap</button>
@@ -69,7 +77,7 @@ select{font:inherit;border:0;border-radius:22px;padding:10px;background:var(--bg
   <div id="list"></div>
 </section>
 <section id="chat" class="scr">
-  <header><button id="back" aria-label="Geri">‹</button><b id="title"></b><button id="callBtn">Ara</button></header>
+  <header><button id="back" aria-label="Geri">‹</button><b id="title">Bir sohbet seç</b><button id="callBtn">Ara</button></header>
   <div id="msgs"></div>
   <form id="send"><input id="text" placeholder="Mesaj yaz" autocomplete="off"><button class="p">Gönder</button></form>
 </section>
@@ -79,7 +87,7 @@ select{font:inherit;border:0;border-radius:22px;padding:10px;background:var(--bg
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,updateProfile,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,setPersistence,browserLocalPersistence} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,doc,collection,getDoc,setDoc,addDoc,updateDoc,onSnapshot,query,where,orderBy,limitToLast} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // 1) Firebase konsolundan aldığın ayarları buraya yapıştır
@@ -91,6 +99,7 @@ const config = {
 };
 
 const app=initializeApp(config), auth=getAuth(app), db=getFirestore(app);
+setPersistence(auth,browserLocalPersistence).catch(()=>{});
 const $=id=>document.getElementById(id);
 const show=id=>document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
 const setTheme=t=>{document.documentElement.dataset.t=t;$('theme').value=t;try{localStorage.setItem('t',t)}catch{}};
@@ -100,24 +109,39 @@ $('theme').onchange=e=>setTheme(e.target.value);
 let me, chatId, chat, stops=[], stopMsgs;
 const fail=e=>alert("İşlem yapılamadı: "+(e.code||e.message));
 const title=c=>c.group?c.name:(c.members.map(u=>c.names[u]).filter((_,i)=>c.members[i]!==me.uid)[0]||"Ben");
-const saveUser=(name)=>setDoc(doc(db,'users',me.email),{uid:me.uid,name});
+let nick;
+const clean=v=>(v||"").trim().toLowerCase();
+async function ensureNick(){
+  const ref=doc(db,'users',me.email), old=await getDoc(ref);
+  if(old.data()?.nick) return nick=old.data().nick;
+  let v=clean($('name').value);
+  while(true){
+    if(/^[a-z0-9_]{3,20}$/.test(v)){
+      const n=doc(db,'nicks',v), x=await getDoc(n);
+      if(!x.exists() || x.data().uid===me.uid){
+        await setDoc(n,{uid:me.uid});
+        await setDoc(ref,{uid:me.uid,name:v,nick:v});
+        return nick=v;
+      }
+      alert("Bu nickname alınmış.");
+    }
+    v=clean(prompt("Nickname seç (3-20: a-z, 0-9, _). Türkçe harf kullanma."));
+    if(!v) throw new Error("Nickname seçmeden devam edilemez. Sayfayı yenile.");
+  }
+}
 
 $('login').onclick=()=>signInWithEmailAndPassword(auth,$('email').value.trim(),$('pass').value).catch(fail);
-$('signup').onclick=async()=>{
-  const name=$('name').value.trim();
-  if(!name) return alert("Önce adını yaz.");
-  try{
-    const {user}=await createUserWithEmailAndPassword(auth,$('email').value.trim(),$('pass').value);
-    await updateProfile(user,{displayName:name});
-    me=user; await saveUser(name);
-  }catch(e){fail(e)}
+$('signup').onclick=()=>{
+  if(!clean($('name').value)) return alert("Önce nickname yaz.");
+  createUserWithEmailAndPassword(auth,$('email').value.trim(),$('pass').value).catch(fail);
 };
 $('logout').onclick=async()=>{await signOut(auth);location.reload()};
 
-onAuthStateChanged(auth,user=>{
+onAuthStateChanged(auth,async user=>{
   if(!user) return show('auth');
   me=user; show('home');
-  if(me.displayName) saveUser(me.displayName).catch(fail);
+  document.body.classList.add('in');
+  try{await ensureNick()}catch(e){return fail(e)}
   stops.forEach(s=>s());
   stops=[
     onSnapshot(query(collection(db,'chats'),where('members','array-contains',me.uid)),s=>{
@@ -136,13 +160,13 @@ onAuthStateChanged(auth,user=>{
 });
 
 async function findUser(){
-  const email=prompt("Kişinin e-postası:")?.trim().toLowerCase();
-  if(!email) return;
-  const u=await getDoc(doc(db,'users',email));
-  if(!u.exists()) return alert("Bu e-postayla kayıtlı kimse yok.");
-  return u.data();
+  const v=clean(prompt("Kişinin nickname'i:")).replace(/^@/,'');
+  if(!v) return;
+  const u=await getDoc(doc(db,'nicks',v));
+  if(!u.exists()) return alert("Bu nickname'de kimse yok.");
+  return {uid:u.data().uid,name:v};
 }
-const myName=()=>me.displayName||$('name').value.trim()||me.email;
+const myName=()=>nick;
 
 $('newDm').onclick=async()=>{
   try{
@@ -168,7 +192,7 @@ $('newGroup').onclick=async()=>{
 };
 
 function openChat(id,c){
-  chatId=id; chat=c; show('chat');
+  chatId=id; chat=c; show('chat'); $('chat').classList.add('sel');
   $('title').textContent=title(c);
   $('callBtn').hidden=c.group||c.members.length<2;
   stopMsgs?.();
