@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>4M</title>
+<style>
+:root{color-scheme:light;--bg:#fff;--soft:#eef0f8;--ink:#171a2e;--brand:#3d3bd1;--mine:#dddcff;--bad:#c62f45}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#12142a;--soft:#1e2140;--ink:#eceefe;--brand:#6c69ff;--mine:#343294;--bad:#e4566c}}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font:16px system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.scr{display:none;flex-direction:column;height:100%;max-width:640px;margin:auto}
+.scr.on{display:flex}
+header{display:flex;gap:8px;align-items:center;padding:12px;background:var(--soft)}
+header b{flex:1;font-size:1.2rem}
+input,button{font:inherit;border:0;border-radius:10px;padding:11px 14px;background:var(--soft);color:var(--ink)}
+header button{background:var(--bg)}
+button.p{background:var(--brand);color:#fff}
+#auth{justify-content:center;gap:10px;padding:24px}
+#auth h1{font-size:4rem;color:var(--brand);letter-spacing:-.06em}
+#list,#msgs{flex:1;overflow:auto;padding:8px}
+.row{display:block;width:100%;text-align:left;background:none;border-bottom:1px solid var(--soft);border-radius:0}
+.row small{display:block;opacity:.6;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.m{width:fit-content;max-width:80%;margin:6px 0;padding:8px 12px;border-radius:14px;background:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere}
+.m.me{margin-left:auto;background:var(--mine)}
+.m small{display:block;font-size:.75rem;opacity:.65}
+form{display:flex;gap:8px;padding:8px}
+form input{flex:1;min-width:0}
+#call{position:fixed;inset:auto 12px 80px;display:none;gap:8px;align-items:center;padding:14px;border-radius:14px;background:var(--ink);color:var(--bg)}
+#call span{flex:1}
+</style>
+</head>
+<body>
+<section id="auth" class="scr on">
+  <h1>4M</h1>
+  <input id="name" placeholder="Adın (yeni hesap için)">
+  <input id="email" type="email" placeholder="E-posta">
+  <input id="pass" type="password" placeholder="Şifre (en az 6 karakter)">
+  <button class="p" id="login">Giriş yap</button>
+  <button id="signup">Hesap oluştur</button>
+</section>
+<section id="home" class="scr">
+  <header><b>4M</b><button id="newDm">Yeni sohbet</button><button id="newGroup">Yeni grup</button><button id="logout">Çıkış</button></header>
+  <div id="list"></div>
+</section>
+<section id="chat" class="scr">
+  <header><button id="back" aria-label="Geri">‹</button><b id="title"></b><button id="callBtn">Ara</button></header>
+  <div id="msgs"></div>
+  <form id="send"><input id="text" placeholder="Mesaj yaz" autocomplete="off"><button class="p">Gönder</button></form>
+</section>
+<div id="call"><span id="callText"></span><button class="p" id="answer">Aç</button><button id="hang" style="background:var(--bad);color:#fff">Kapat</button></div>
+<audio id="remote" autoplay></audio>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,updateProfile,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,collection,getDoc,setDoc,addDoc,updateDoc,onSnapshot,query,where,orderBy,limitToLast} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// 1) Firebase konsolundan aldığın ayarları buraya yapıştır
+const config = {
+  apiKey: "AIzaSyCKyDymD77KrbcIfQUrUkJ69BNkIEdd4y0",
+  authDomain: "m4obile.firebaseapp.com",
+  projectId: "m4obile",
+  appId: "1:811892593461:web:801350629e6da3c458327c"
+};
+
+const app=initializeApp(config), auth=getAuth(app), db=getFirestore(app);
+const $=id=>document.getElementById(id);
+const show=id=>document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
+let me, chatId, chat, stops=[], stopMsgs;
+const fail=e=>alert("İşlem yapılamadı: "+(e.code||e.message));
+const title=c=>c.group?c.name:(c.members.map(u=>c.names[u]).filter((_,i)=>c.members[i]!==me.uid)[0]||"Ben");
+const saveUser=(name)=>setDoc(doc(db,'users',me.email),{uid:me.uid,name});
+
+$('login').onclick=()=>signInWithEmailAndPassword(auth,$('email').value.trim(),$('pass').value).catch(fail);
+$('signup').onclick=async()=>{
+  const name=$('name').value.trim();
+  if(!name) return alert("Önce adını yaz.");
+  try{
+    const {user}=await createUserWithEmailAndPassword(auth,$('email').value.trim(),$('pass').value);
+    await updateProfile(user,{displayName:name});
+    me=user; await saveUser(name);
+  }catch(e){fail(e)}
+};
+$('logout').onclick=async()=>{await signOut(auth);location.reload()};
+
+onAuthStateChanged(auth,user=>{
+  if(!user) return show('auth');
+  me=user; show('home');
+  stops.forEach(s=>s());
+  stops=[
+    onSnapshot(query(collection(db,'chats'),where('members','array-contains',me.uid)),s=>{
+      $('list').textContent=s.empty?"Henüz sohbet yok. Yukarıdan bir sohbet başlat.":"";
+      s.docs.sort((a,b)=>b.data().at-a.data().at).forEach(d=>{
+        const c=d.data(), b=document.createElement('button'), p=document.createElement('small');
+        b.className='row'; b.textContent=title(c); p.textContent=c.last||""; b.append(p);
+        b.onclick=()=>openChat(d.id,c); $('list').append(b);
+      });
+    },fail),
+    onSnapshot(query(collection(db,'calls'),where('to','==',me.uid),where('status','==','ringing')),s=>{
+      const d=s.docs.find(d=>Date.now()-d.data().at<60000);
+      if(d && !pc) incoming(d);
+    },fail)
+  ];
+});
+
+async function findUser(){
+  const email=prompt("Kişinin e-postası:")?.trim().toLowerCase();
+  if(!email) return;
+  const u=await getDoc(doc(db,'users',email));
+  if(!u.exists()) return alert("Bu e-postayla kayıtlı kimse yok.");
+  return u.data();
+}
+const myName=()=>me.displayName||$('name').value.trim()||me.email;
+
+$('newDm').onclick=async()=>{
+  try{
+    const u=await findUser(); if(!u) return;
+    const members=[me.uid,u.uid].sort(), id=members.join('_');
+    const c={group:false,members,names:{[me.uid]:myName(),[u.uid]:u.name},at:Date.now()};
+    await setDoc(doc(db,'chats',id),c,{merge:true});
+    openChat(id,c);
+  }catch(e){fail(e)}
+};
+$('newGroup').onclick=async()=>{
+  try{
+    const name=prompt("Grubun adı:")?.trim(); if(!name) return;
+    const members=[me.uid], names={[me.uid]:myName()};
+    do{
+      const u=await findUser();
+      if(u && !members.includes(u.uid)){members.push(u.uid);names[u.uid]=u.name}
+    }while(confirm("Bir kişi daha eklensin mi?"));
+    const c={group:true,name,members,names,at:Date.now()};
+    const r=await addDoc(collection(db,'chats'),c);
+    openChat(r.id,c);
+  }catch(e){fail(e)}
+};
+
+function openChat(id,c){
+  chatId=id; chat=c; show('chat');
+  $('title').textContent=title(c);
+  $('callBtn').hidden=c.group||c.members.length<2;
+  stopMsgs?.();
+  stopMsgs=onSnapshot(query(collection(db,'chats',id,'messages'),orderBy('at'),limitToLast(200)),s=>{
+    $('msgs').textContent="";
+    s.forEach(d=>{
+      const m=d.data(), el=document.createElement('div'), who=document.createElement('small'), t=document.createElement('small');
+      el.className='m'+(m.uid===me.uid?' me':'');
+      if(c.group && m.uid!==me.uid){who.textContent=c.names[m.uid];el.append(who)}
+      t.textContent=new Date(m.at).toLocaleTimeString('tr',{hour:'2-digit',minute:'2-digit'});
+      el.append(m.text,t); $('msgs').append(el);
+    });
+    $('msgs').scrollTop=$('msgs').scrollHeight;
+  },fail);
+}
+$('back').onclick=()=>{stopMsgs?.();show('home')};
+$('send').onsubmit=async e=>{
+  e.preventDefault();
+  const text=$('text').value.trim(); if(!text) return;
+  $('text').value="";
+  const at=Date.now(), id=chatId;
+  try{
+    await addDoc(collection(db,'chats',id,'messages'),{uid:me.uid,text,at});
+    await updateDoc(doc(db,'chats',id),{last:text,at});
+  }catch(err){$('text').value=text;fail(err)}
+};
+
+// Sesli arama (bire bir, WebRTC)
+let pc, mic, callRef, callStops=[];
+const bar=(text,canAnswer)=>{$('call').style.display='flex';$('callText').textContent=text;$('answer').hidden=!canAnswer};
+
+async function setup(mine,theirs){
+  mic=await navigator.mediaDevices.getUserMedia({audio:true});
+  pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+  mic.getTracks().forEach(t=>pc.addTrack(t,mic));
+  pc.ontrack=e=>$('remote').srcObject=e.streams[0];
+  const ref=callRef;
+  pc.onicecandidate=e=>e.candidate&&addDoc(collection(ref,mine),e.candidate.toJSON());
+  return ()=>callStops.push(onSnapshot(collection(ref,theirs),s=>s.docChanges().forEach(c=>c.type==='added'&&pc?.addIceCandidate(c.doc.data()))));
+}
+function watch(onAnswer){
+  callStops.push(onSnapshot(callRef,async s=>{
+    const d=s.data(); if(!d) return;
+    if(d.status==='ended') return end(false);
+    if(d.answer && pc && !pc.currentRemoteDescription && d.from===me.uid){
+      await pc.setRemoteDescription(d.answer); onAnswer?.(); bar("Görüşme sürüyor");
+    }
+  }));
+}
+$('callBtn').onclick=async()=>{
+  if(pc) return;
+  try{
+    callRef=doc(collection(db,'calls'));
+    const listen=await setup('fromIce','toIce');
+    const offer=await pc.createOffer();
+    const to=chat.members.find(u=>u!==me.uid);
+    await setDoc(callRef,{from:me.uid,to,fromName:myName(),status:'ringing',at:Date.now(),offer:{type:offer.type,sdp:offer.sdp}});
+    await pc.setLocalDescription(offer);
+    bar("Aranıyor: "+title(chat)); watch(listen);
+  }catch(e){end(false);fail(e)}
+};
+function incoming(d){
+  callRef=d.ref; bar(d.data().fromName+" arıyor",true); watch();
+  $('answer').onclick=async()=>{
+    try{
+      const listen=await setup('toIce','fromIce');
+      await pc.setRemoteDescription(d.data().offer);
+      const a=await pc.createAnswer(); await pc.setLocalDescription(a);
+      await updateDoc(callRef,{answer:{type:a.type,sdp:a.sdp},status:'active'});
+      listen(); bar("Görüşme sürüyor");
+    }catch(e){end(true);fail(e)}
+  };
+}
+function end(tell){
+  if(tell && callRef) updateDoc(callRef,{status:'ended'}).catch(()=>{});
+  callStops.forEach(s=>s()); callStops=[];
+  pc?.close(); mic?.getTracks().forEach(t=>t.stop());
+  pc=mic=callRef=null; $('call').style.display='none';
+}
+$('hang').onclick=()=>end(true);
+</script>
+</body>
+</html>
